@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studia Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--lime:#C6FF33;--ink:#111111;--violet:#4F44E0;--pink:#FF4FCA;--green:#22C55E;--red:#EF4444;--card:#1A1A1A;--border:#2A2A2A;--muted:#666}
+body{font-family:'Inter',sans-serif;background:var(--ink);color:#fff;min-height:100vh;display:flex;flex-direction:column}
+
+.header{background:#111;padding:10px 20px;display:flex;align-items:center;border-bottom:1px solid var(--border)}
+.badge{background:var(--pink);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 16px;border-radius:999px}
+
+.btn-primary{background:var(--lime);color:var(--ink);border:none;padding:14px 32px;border-radius:999px;font-size:16px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:opacity .2s;font-family:'Inter',sans-serif}
+.btn-primary:hover{opacity:.85}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--muted);padding:11px 22px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-ghost:hover{border-color:#fff;color:#fff}
+
+/* SETUP */
+#setup-screen{padding:40px 28px;max-width:680px;margin:0 auto;width:100%}
+.screen-title{font-size:38px;font-weight:900;letter-spacing:-0.04em;line-height:1.1;margin-bottom:10px}
+.screen-sub{font-size:15px;color:var(--muted);line-height:1.65;margin-bottom:28px}
+.field-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#444;margin-bottom:8px}
+textarea{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:16px;font-family:'Inter',sans-serif;font-size:14px;line-height:1.75;color:#fff;resize:vertical;outline:none;transition:border .2s}
+textarea::placeholder{color:#333}
+textarea:focus{border-color:var(--lime)}
+.hint{font-size:12px;color:#333;margin-top:8px;font-weight:500}
+.speed-row{display:flex;align-items:center;gap:10px;margin-top:20px;margin-bottom:4px}
+.toggle-track{width:44px;height:24px;background:#2a2a2a;border-radius:999px;cursor:pointer;position:relative;transition:background .2s;border:1.5px solid var(--border);flex-shrink:0}
+.toggle-track.on{background:var(--red);border-color:var(--red)}
+.toggle-thumb{width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:left .2s}
+.toggle-track.on .toggle-thumb{left:22px}
+.toggle-label{font-size:13px;font-weight:700;color:var(--muted)}
+.toggle-label span{color:#fff}
+
+/* CARD SCREEN */
+#card-screen{display:none;flex-direction:column;padding:32px 28px;max-width:680px;margin:0 auto;width:100%}
+.deck-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.deck-counter{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#444}
+.deck-label{font-size:13px;font-weight:700;color:var(--muted)}
+.progress-bar{width:100%;height:3px;background:#1e1e1e;border-radius:2px;overflow:hidden;margin-bottom:32px}
+.progress-fill{height:100%;background:var(--lime);border-radius:2px;transition:width .4s}
+.progress-fill.timed{background:var(--red);transition:width .1s linear}
+
+/* Card stack area */
+.card-stage{position:relative;height:300px;margin-bottom:20px}
+.card-wrap{position:absolute;inset:0;perspective:1200px}
+.card-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.card-inner.flipped{transform:rotateY(180deg)}
+.card-inner.slide-right{animation:slideRight .45s ease forwards}
+.card-inner.slide-left{animation:slideLeft .45s ease forwards}
+@keyframes slideRight{0%{transform:translateX(0) rotate(0) scale(1);opacity:1}100%{transform:translateX(120%) rotate(12deg) scale(.85);opacity:0}}
+@keyframes slideLeft{0%{transform:translateX(0) rotate(0) scale(1);opacity:1}100%{transform:translateX(-120%) rotate(-12deg) scale(.85);opacity:0}}
+
+.card-face{position:absolute;inset:0;border-radius:24px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px;text-align:center}
+.card-front{background:var(--lime)}
+.card-front .face-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(0,0,0,.4);margin-bottom:14px}
+.card-front .face-content{font-size:28px;font-weight:900;color:var(--ink);letter-spacing:-.03em;line-height:1.2}
+.card-front .flip-hint{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(0,0,0,.3);margin-top:20px}
+.card-back{background:var(--card);border:1.5px solid var(--border);transform:rotateY(180deg)}
+.card-back .face-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#444;margin-bottom:14px}
+.card-back .face-content{font-size:16px;font-weight:500;color:#ccc;line-height:1.65}
+.card-back .flip-hint{display:none}
+
+/* Know / Don't know buttons — only show after flip */
+.judge-row{display:flex;gap:10px;margin-bottom:20px;opacity:0;transition:opacity .3s;pointer-events:none}
+.judge-row.visible{opacity:1;pointer-events:auto}
+.btn-known{flex:1;background:rgba(34,197,94,.12);border:1.5px solid var(--green);color:var(--green);padding:13px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+.btn-known:hover{background:rgba(34,197,94,.25)}
+.btn-unknown{flex:1;background:rgba(239,68,68,.12);border:1.5px solid var(--red);color:var(--red);padding:13px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+.btn-unknown:hover{background:rgba(239,68,68,.25)}
+
+/* Bottom controls */
+.controls-row{display:flex;justify-content:space-between;align-items:center}
+.btn-back-sm{background:transparent;border:none;color:#444;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:color .2s}
+.btn-back-sm:hover{color:#fff}
+.btn-flip{background:transparent;border:1.5px solid var(--border);color:var(--muted);padding:10px 22px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+.btn-flip:hover{border-color:#fff;color:#fff}
+
+/* MASTERY SCREEN */
+#mastery-screen{display:none;flex-direction:column;align-items:center;justify-content:center;padding:48px 28px;text-align:center;min-height:60vh}
+.mastery-pill{background:var(--lime);color:var(--ink);font-size:22px;font-weight:900;padding:16px 48px;border-radius:999px;letter-spacing:-.02em;margin-bottom:24px;animation:popIn .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.mastery-title{font-size:36px;font-weight:900;letter-spacing:-.03em;margin-bottom:10px}
+.mastery-sub{font-size:16px;color:var(--muted);line-height:1.65;margin-bottom:12px}
+.mastery-stats{display:flex;gap:24px;justify-content:center;margin-bottom:32px;flex-wrap:wrap}
+.stat{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:16px 24px;text-align:center}
+.stat-num{font-size:28px;font-weight:900;letter-spacing:-.02em}
+.stat-num.green{color:var(--green)}
+.stat-num.red{color:var(--red)}
+.stat-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#444;margin-top:4px}
+.mastery-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">🃏 Flashcards</div>
+</div>
+
+<!-- SETUP -->
+<div id="setup-screen">
+  <h1 class="screen-title">Flashcard generator.</h1>
+  <p class="screen-sub">Enter your terms and definitions. Flip each card, then mark it as known or not — unknown cards come back until you master them all.</p>
+  <div class="field-label">Terms &amp; Definitions</div>
+  <textarea id="qa-input" rows="12" placeholder="Critical damping: Critical damping is the case when the resistive forces on the system are just large enough to prevent oscillations.
+
+Momentum: The product of an object's mass and velocity (p = mv).
+
+Terminal velocity: Constant maximum velocity when resistive forces equal driving forces."></textarea>
+  <p class="hint">Format: Term: Definition — one per line.</p>
+  <div class="speed-row">
+    <div class="toggle-track" id="speed-track" onclick="toggleSpeed()"><div class="toggle-thumb"></div></div>
+    <div class="toggle-label">⚡ Speed mode <span id="speed-label">— off</span></div>
+  </div>
+  <button class="btn-primary" onclick="buildDeck()" style="margin-top:16px">Generate flashcards →</button>
+</div>
+
+<!-- CARDS -->
+<div id="card-screen">
+  <div class="deck-meta">
+    <div class="deck-counter" id="deck-counter">CARD 1 OF 10</div>
+    <div class="deck-label" id="deck-label"></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:100%"></div></div>
+
+  <div class="card-stage">
+    <div class="card-wrap">
+      <div class="card-inner" id="card-inner" onclick="flipCard()">
+        <div class="card-face card-front">
+          <div class="face-label">Term</div>
+          <div class="face-content" id="card-term"></div>
+          <div class="flip-hint">Tap to reveal definition</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="face-label">Definition</div>
+          <div class="face-content" id="card-def"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="judge-row" id="judge-row">
+    <button class="btn-unknown" onclick="markCard(false)">✗ Not yet</button>
+    <button class="btn-known"   onclick="markCard(true)">✓ Got it</button>
+  </div>
+
+  <div class="controls-row">
+    <button class="btn-back-sm" onclick="goBack()">← Back</button>
+    <button class="btn-flip" onclick="flipCard()">Flip card</button>
+  </div>
+</div>
+
+<!-- MASTERY -->
+<div id="mastery-screen">
+  <div class="mastery-pill">✦ Mastered</div>
+  <h2 class="mastery-title">Deck complete.</h2>
+  <p class="mastery-sub">You worked through every card.</p>
+  <div class="mastery-stats">
+    <div class="stat"><div class="stat-num green" id="stat-known">0</div><div class="stat-label">Known</div></div>
+    <div class="stat"><div class="stat-num red" id="stat-unknown">0</div><div class="stat-label">Needed review</div></div>
+    <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total cards</div></div>
+  </div>
+  <div class="mastery-btns">
+    <button class="btn-primary" onclick="retryUnknown()">Retry unknown cards</button>
+    <button class="btn-ghost"   onclick="restartAll()">Start over</button>
+    <button class="btn-ghost"   onclick="goBack()">New deck</button>
+  </div>
+</div>
+
+<script>
+var allCards = [], deck = [], cur = 0;
+var speedMode = false, timerInterval = null, timeLeft = 10;
+var knownCount = 0, unknownCount = 0;
+var isFlipped = false, isAnimating = false;
+
+function toggleSpeed() {
+  speedMode = !speedMode;
+  document.getElementById('speed-track').classList.toggle('on', speedMode);
+  document.getElementById('speed-label').textContent = speedMode ? ' — on (10s per card)' : ' — off';
+}
+
+function parsePaste(text) {
+  var pairs = [];
+  var lines = text.split(/\n+/).map(function(l){return l.trim();}).filter(Boolean);
+  for (var i = 0; i < lines.length; i++) {
+    var idx = lines[i].indexOf(':');
+    if (idx > 0 && idx < 80) {
+      var term = lines[i].slice(0, idx).trim();
+      var def  = lines[i].slice(idx + 1).trim();
+      if (term && def && term.split(' ').length <= 8) pairs.push({term:term, def:def});
+    }
+  }
+  return pairs;
+}
+
+function buildDeck() {
+  var text = document.getElementById('qa-input').value.trim();
+  if (!text) { alert('Please enter some terms and definitions.'); return; }
+  var parsed = parsePaste(text);
+  if (!parsed.length) { alert('No cards found. Use the format "Term: Definition", one per line.'); return; }
+  allCards = parsed.slice();
+  deck = shuffleArr(parsed.slice());
+  cur = 0; knownCount = 0; unknownCount = 0;
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('card-screen').style.display = 'flex';
+  renderCard();
+}
+
+function shuffleArr(arr) {
+  for (var i = arr.length-1; i > 0; i--) {
+    var j = Math.floor(Math.random()*(i+1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function renderCard() {
+  isFlipped = false; isAnimating = false;
+  var inner = document.getElementById('card-inner');
+  inner.className = 'card-inner';
+  inner.style.transform = '';
+  document.getElementById('card-term').textContent = deck[cur].term;
+  document.getElementById('card-def').textContent  = deck[cur].def;
+  document.getElementById('deck-counter').textContent = 'CARD ' + (cur+1) + ' OF ' + deck.length;
+  document.getElementById('deck-label').textContent = deck.length + ' remaining';
+  document.getElementById('judge-row').classList.remove('visible');
+
+  // Progress = proportion of allCards known so far
+  var pct = (knownCount / allCards.length) * 100;
+  var fill = document.getElementById('progress-fill');
+  if (speedMode) {
+    fill.classList.add('timed');
+    startTimer();
+  } else {
+    fill.classList.remove('timed');
+    fill.style.width = pct + '%';
+  }
+}
+
+function flipCard() {
+  if (isAnimating) return;
+  var inner = document.getElementById('card-inner');
+  isFlipped = !isFlipped;
+  inner.classList.toggle('flipped', isFlipped);
+  document.getElementById('judge-row').classList.toggle('visible', isFlipped);
+  if (isFlipped) clearTimer();
+}
+
+function markCard(known) {
+  if (isAnimating) return;
+  isAnimating = true;
+  clearTimer();
+  var inner = document.getElementById('card-inner');
+  document.getElementById('judge-row').classList.remove('visible');
+
+  if (known) {
+    knownCount++;
+    inner.classList.add('slide-right');
+    setTimeout(function() { advanceDeck(true); }, 450);
+  } else {
+    unknownCount++;
+    inner.classList.add('slide-left');
+    setTimeout(function() {
+      // Put card back at end of remaining deck
+      var card = deck.splice(cur, 1)[0];
+      deck.push(card);
+      advanceDeck(false);
+    }, 450);
+  }
+}
+
+function advanceDeck(wasKnown) {
+  if (wasKnown) {
+    deck.splice(cur, 1);
+  }
+  if (deck.length === 0) {
+    showMastery();
+    return;
+  }
+  if (cur >= deck.length) cur = 0;
+  renderCard();
+}
+
+function startTimer() {
+  timeLeft = 10;
+  var fill = document.getElementById('progress-fill');
+  fill.style.width = '100%';
+  timerInterval = setInterval(function() {
+    timeLeft -= 0.1;
+    fill.style.width = Math.max(0, (timeLeft/10)*100) + '%';
+    if (timeLeft <= 0) {
+      clearTimer();
+      // Auto-mark as unknown
+      markCard(false);
+    }
+  }, 100);
+}
+
+function clearTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function showMastery() {
+  clearTimer();
+  document.getElementById('card-screen').style.display = 'none';
+  document.getElementById('mastery-screen').style.display = 'flex';
+  document.getElementById('stat-known').textContent   = knownCount;
+  document.getElementById('stat-unknown').textContent = unknownCount;
+  document.getElementById('stat-total').textContent   = allCards.length;
+}
+
+function retryUnknown() {
+  // Collect cards not yet known = allCards minus however many were marked known
+  // Simplest: just replay all for now, or replay with full shuffle
+  deck = shuffleArr(allCards.slice());
+  cur = 0; knownCount = 0; unknownCount = 0;
+  document.getElementById('mastery-screen').style.display = 'none';
+  document.getElementById('card-screen').style.display = 'flex';
+  renderCard();
+}
+
+function restartAll() {
+  deck = shuffleArr(allCards.slice());
+  cur = 0; knownCount = 0; unknownCount = 0;
+  document.getElementById('mastery-screen').style.display = 'none';
+  document.getElementById('card-screen').style.display = 'flex';
+  renderCard();
+}
+
+function goBack() {
+  clearTimer();
+  document.getElementById('card-screen').style.display = 'none';
+  document.getElementById('mastery-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+}
+</script>
+</body>
+</html>
